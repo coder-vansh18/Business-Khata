@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: business_khata_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-business_khata}
+      POSTGRES_USER: ${POSTGRES_USER:-khata_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-khata_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-khata_user} -d ${POSTGRES_DB:-business_khata}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: business_khata_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-khata_user}:${POSTGRES_PASSWORD:-khata_pass}@db:5432/${POSTGRES_DB:-business_khata}
+      SECRET_KEY: ${SECRET_KEY:-change-this-to-a-secure-random-64-char-hex-string-in-production}
+      CORS_ORIGINS: '["http://localhost:5173","http://localhost:8080"]'
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
